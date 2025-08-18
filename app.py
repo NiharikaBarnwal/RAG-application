@@ -1,22 +1,41 @@
 import streamlit as st
-from model import pdf_to_retriever, chatbot
+import tempfile
 import os
+from model import file_to_retriever, chatbot
+
+# ---------- Constants ----------
+MAX_FILE_SIZE_MB = 20  # Maximum file size allowed
 
 # ---------- Page config ----------
-st.set_page_config(page_title="📄 PDF Chatbot", layout="wide")
-st.title("📄 PDF Chatbot")
+st.set_page_config(page_title="📚 RAG Chatbot", layout="wide")
+st.title("📚 RAG Application (PDF, TXT & DOCX)")
 
-# ---------- CSS ----------
+# ---------- CSS for chat ----------
 st.markdown("""
 <style>
-.app-container { max-width: 900px; margin: 0 auto; }
-.controls { background: #0e1117; padding: 12px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-.chat-box { background: #0e1117; padding: 14px; border-radius: 12px; }
-.msg { padding:10px 14px; border-radius:12px; margin:8px 0; display:inline-block; max-width:85%; }
-.user { background: #986988; float:right; text-align:right; }
-.bot  { background: #181d27; float:left; text-align:left; }
-.clearfix::after { content: ""; display: table; clear: both; }
-.hint { color:#5c6b73; font-size:0.95rem; margin-bottom:8px; }
+.chat-container {
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 10px;
+    background-color: #0e1117;
+    color: #ffffff;
+}
+.msg-user { 
+    background: #986988;
+    float:right;
+    text-align:right; 
+    border-radius: 12px;
+    padding: 8px 12px; 
+    margin-bottom: 8px;
+}
+.msg-bot { 
+    background: #181d27; 
+    float:left;
+    text-align:left;
+    padding: 8px 12px; 
+    border-radius: 12px; 
+    margin-bottom: 16px; /* extra space after bot message */
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -29,58 +48,75 @@ if "query" not in st.session_state:
     st.session_state.query = ""
 
 # ---------- Handlers ----------
+def handle_process_file(uploaded_file):
+    if uploaded_file is None:
+        st.warning("Please upload a file first.")
+        return
+
+    if uploaded_file.size > MAX_FILE_SIZE_MB * 1024 * 1024:
+        st.error(f"File is too large. Max size is {MAX_FILE_SIZE_MB} MB.")
+        return
+
+    try:
+        # Save to temp file
+        with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(uploaded_file.name)[1]) as tmp:
+            tmp.write(uploaded_file.getbuffer())
+            tmp_path = tmp.name
+
+        # Create retriever
+        st.session_state.retriever = file_to_retriever(tmp_path)
+        st.session_state.chat_history.clear()
+        st.session_state.query = ""
+        st.success(f"{uploaded_file.name} processed successfully! You can now chat.")
+
+        # Remove temp file after processing
+        os.remove(tmp_path)
+
+    except ValueError as ve:
+        st.error(str(ve))
+    except Exception as e:
+        st.error(f"Error processing file: {e}")
+
 def handle_send():
-    query = st.session_state.query
-    if query.strip() and st.session_state.retriever:
+    query = st.session_state.query.strip()
+    if not query:
+        st.warning("Please enter a question.")
+        return
+    if not st.session_state.retriever:
+        st.warning("Please upload and process a file first.")
+        return
+    try:
         with st.spinner("Thinking..."):
             answer = chatbot(st.session_state.retriever, query)
         st.session_state.chat_history.append((query, answer))
         st.session_state.query = ""
-
-def handle_process_pdf():
-    uploaded_file = st.session_state.pdf_file
-    if uploaded_file is not None:
-        pdf_path = os.path.join("doc", uploaded_file.name)
-        with open(pdf_path, "wb") as f:
-            f.write(uploaded_file.getbuffer())
-        with st.spinner("Processing PDF..."):
-            try:
-                st.session_state.retriever = pdf_to_retriever(pdf_path)
-                st.session_state.chat_history.clear()
-                st.session_state.query = ""
-                st.success("PDF processed successfully! You can now chat.")
-            except Exception as e:
-                st.error(f"Error: {e}")
+    except Exception as e:
+        st.error(f"Error generating answer: {e}")
 
 # ---------- UI ----------
-st.markdown("<div class='app-container'>", unsafe_allow_html=True)
+uploaded_file = st.file_uploader("Upload File", type=["pdf", "txt", "docx"])
 
-with st.container():
-    st.markdown("<div class='controls'>", unsafe_allow_html=True)
-    st.markdown("<div class='hint'>Upload a PDF to start chatting with it.</div>", unsafe_allow_html=True)
-    st.file_uploader("Upload PDF", type=["pdf"], key="pdf_file")
-    st.button("Process PDF", key="process_pdf", on_click=handle_process_pdf)
-    st.markdown("</div>", unsafe_allow_html=True)
+if st.button("Process File"):
+    handle_process_file(uploaded_file)
 
-    st.write("")
-
-    # Chat area
-    if st.session_state.retriever:
-        st.subheader("💬 Chat with the PDF")
-        st.markdown("<div class='chat-box'>", unsafe_allow_html=True)
-
+if st.session_state.retriever:
+    st.subheader("💬 Chat with your File")
+    
+    # Chat history container (scrollable)
+    chat_container = st.container()
+    with chat_container:
+        st.markdown("<div class='chat-container'>", unsafe_allow_html=True)
         if not st.session_state.chat_history:
             st.info("No messages yet — ask a question below.")
         else:
             for q, a in st.session_state.chat_history:
-                st.markdown(f"<div class='clearfix'><div class='msg user'>{q}</div></div>", unsafe_allow_html=True)
-                st.markdown(f"<div class='clearfix'><div class='msg bot'>{a}</div></div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='msg-user'>{q}</div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='msg-bot'>{a}</div>", unsafe_allow_html=True)
+                st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)  # extra space
 
         st.markdown("</div>", unsafe_allow_html=True)
-    
-        st.text_input("Ask something about the PDF:", key="query")
-        st.button("Send", key="send", on_click=handle_send)
-    else:
-        st.info("ℹ️ Upload a PDF above to start chatting.")
 
-st.markdown("</div>", unsafe_allow_html=True)
+    st.text_input("Ask something about the file:", key="query")
+    st.button("Send", key="send", on_click=handle_send)
+else:
+    st.info("ℹ️ Upload a PDF, TXT, or DOCX file above to start chatting.")

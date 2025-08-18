@@ -33,9 +33,9 @@ youtube-transcript-api
 # Vector store
 faiss-cpu
 tiktoken
-langchain_chroma
 
 # Document Loader
 pypdf
+docx2txt
 
-rapidocr-onnxruntime
+nest_asyncio
