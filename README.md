@@ -31,8 +31,8 @@ This app allows you to upload documents (**PDF, TXT, DOCX**) and interact with t
 1. **Clone the repository**
 
 ```bash
-git clone https://github.com/your-username/rag-chatbot.git
-cd rag-chatbot
+git clone https://github.com/NiharikaBarnwal/RAG-application.git
+cd rag-application
 ```
 
 2. **Create and activate a virtual environment**
@@ -72,26 +72,13 @@ streamlit run app.py
 
 ---
 
-## 📷 Screenshots
-
-### Upload & Process File
-
-![Upload Example](https://via.placeholder.com/800x400.png?text=Upload+File+Screenshot)
-
-### Chat Interface
-
-![Chat Example](https://via.placeholder.com/800x400.png?text=Chat+Interface+Screenshot)
-
----
-
 ## ⚡ Project Structure
 
 ```
-📂 rag-chatbot
+📂 rag-application
  ├── app.py             # Streamlit UI
  ├── model.py           # RAG pipeline (loading, splitting, embeddings, retrieval, chatbot)
  ├── requirements.txt   # Dependencies
- ├── .env.example       # Example environment variables
  └── README.md          # Documentation
 ```
 
@@ -101,7 +88,6 @@ streamlit run app.py
 
 * ✅ Add conversation memory
 * ✅ Support multiple file uploads
-* ✅ Summarization of entire documents
 * ✅ Voice input/output
 * ✅ Dark mode toggle
 
@@ -110,13 +96,3 @@ streamlit run app.py
 ## 🤝 Contributing
 
 Pull requests are welcome! For major changes, please open an issue first to discuss what you’d like to improve.
-
----
-
-## 📜 License
-
-This project is licensed under the **MIT License**.
-
----
-
-Would you like me to also generate a **`requirements.txt`** file (based on your imports) so your GitHub project is complete?
