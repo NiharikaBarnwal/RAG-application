@@ -2,6 +2,16 @@ import streamlit as st
 import tempfile
 import os
 from model import file_to_retriever, chatbot
+import asyncio
+import nest_asyncio
+
+# Patch event loop for Streamlit
+try:
+    asyncio.get_running_loop()
+except RuntimeError:
+    asyncio.set_event_loop(asyncio.new_event_loop())
+
+nest_asyncio.apply()
 
 # ---------- Constants ----------
 MAX_FILE_SIZE_MB = 20  # Maximum file size allowed

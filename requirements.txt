@@ -2,14 +2,6 @@
 langchain
 langchain-core
 langchain-community
-langchain-experimental
-langchainhub
-
-
-# Hugging Face Integration
-langchain-huggingface
-transformers
-huggingface-hub
 
 # Gemini Integration
 langchain-google-genai
@@ -17,22 +9,11 @@ langchain-google-genai
 # Environment Variable management
 Python-dotenv
 
-# Machine Learning Utilities
-numpy
-scikit-learn
-
-# For hugging face embedding 
-sentence-transformers
-
 # UI libraries
 streamlit
 
-# Youtube fetching
-youtube-transcript-api
-
 # Vector store
 faiss-cpu
-tiktoken
 
 # Document Loader
 pypdf

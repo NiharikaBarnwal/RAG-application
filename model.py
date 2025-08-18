@@ -11,12 +11,6 @@ import os
 # -------- Environment --------
 load_dotenv()
 
-# -------- Helpers --------
-def format_document(retrieved_docs):
-    if not retrieved_docs:
-        return "No relevant context found."
-    return "\n\n".join(doc.page_content for doc in retrieved_docs)
-
 def file_to_retriever(file_path: str):
     """Convert a PDF, TXT, or DOCX file into a retriever (vector store)."""
     ext = os.path.splitext(file_path)[1].lower()
@@ -46,20 +40,19 @@ def file_to_retriever(file_path: str):
 # -------- Global LLM --------
 llm = ChatGoogleGenerativeAI(
     model="gemini-1.5-flash",
-    temperature=0.3,
+    temperature=0.0,
     max_tokens=500
 )
 
 system_prompt = (
     "You are an assistant for question-answering tasks.\n"
-    "Use the following pieces of retrieved context to answer the question.\n"
-    "If you don't know the answer, say that you don't know.\n"
-    "Use three sentences maximum and keep the answer concise.\n\n"
-    "{context}"
+    "Answer ONLY using the retrieved context.\n"
+    "If the answer is not in the context, reply with: 'I don’t know'.\n"
+    "Never use outside knowledge. Keep it concise."
 )
 
 prompt = ChatPromptTemplate.from_messages([
-    ("system", system_prompt),
+    ("system", system_prompt + "\n\n{context}"),
     ("human", "{input}")
 ])
 
@@ -67,6 +60,9 @@ prompt = ChatPromptTemplate.from_messages([
 def chatbot(retriever, query: str):
     """Answer a query using context from the retriever."""
     try:
+        docs = retriever.invoke(query)
+        if not docs:
+            return "No relevant context found."
         qa_chain = create_stuff_documents_chain(llm, prompt)
         rag_chain = create_retrieval_chain(retriever, qa_chain)
         response = rag_chain.invoke({"input": query})
